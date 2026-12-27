@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>방금 떠올린 프로포즈 : 쓰레기걸 에디션</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+        body { background-color: #1a1625; color: #f8f9fa; display: flex; flex-direction: column; min-height: 100vh; padding: 15px; }
+        header { display: flex; justify-content: center; align-items: center; margin-bottom: 15px; }
+        h1 { font-size: 1.25rem; color: #b5179e; text-shadow: 0 0 8px rgba(181, 23, 158, 0.5); }
+        .sentence-area { background: #252033; border: 2px dashed #7209b7; border-radius: 12px; min-height: 110px; padding: 12px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+        .sentence-placeholder { color: #8d869e; font-size: 0.9rem; width: 100%; text-align: center; margin-top: 30px; }
+        .card { padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; user-select: none; box-shadow: 0 2px 5px rgba(0,0,0,0.4); transition: transform 0.1s; }
+        .card:active { transform: scale(0.95); }
+        .card.initial { background-color: #3c096c; color: #ff9e00; border: 1px solid #7b2cbf; }
+        .card.word { background-color: #2b2d42; color: #edf2f4; border: 1px solid #5c677d; }
+        .card.selected { opacity: 0.25; pointer-events: none; }
+        .section-title { font-size: 0.85rem; color: #adb5bd; margin: 8px 0 5px; font-weight: bold; }
+        .card-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .controls { margin-top: auto; display: flex; gap: 10px; }
+        button { flex: 1; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .btn-reset { background-color: #343a40; color: #ced4da; }
+        .btn-propose { background-color: #b5179e; color: white; }
+        .btn-new { background-color: #480ca8; color: #ffbe0b; margin-top: 8px; width: 100%; border: 1px solid #7209b7; }
+        #modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 8, 15, 0.94); color: white; flex-direction: column; justify-content: center; align-items: center; padding: 25px; text-align: center; z-index: 100; }
+        #final-text { font-size: 1.6rem; line-height: 1.5; margin-bottom: 20px; word-break: keep-all; color: #f8f9fa; }
+        .ring-shout { font-size: 2.2rem; color: #ff9e00; font-weight: bold; margin-bottom: 30px; animation: pulse 1s infinite; }
+        .btn-close { flex: none; padding: 8px 22px; font-size: 0.9rem; border-radius: 8px; background-color: #343a40; color: #ced4da; border: 1px solid #495057; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+    <header><h1>🗑️ 방금 떠올린 프로포즈 : 쓰레기걸 Ver.</h1></header>
+    <div class="section-title">✨ 완성할 파국의 프로포즈 문장 (터치하면 취소)</div>
+    <div class="sentence-area" id="sentence-area"><div class="sentence-placeholder">이딴 단어들로 어떻게든 프로포즈를 완성하세요!</div></div>
+    <div class="section-title">🎀 기본 카드 (초기 카드 6장)</div>
+    <div class="card-pool" id="initial-pool"></div>
+    <div class="section-title">☣️ 쓰레기 단어 카드 (랜덤 6장)</div>
+    <div class="card-pool" id="word-pool"></div>
+    <div class="controls"><button class="btn-reset" onclick="clearSentence()">문장 비우기</button><button class="btn-propose" onclick="showPropose()">🗑️ 고백하기!</button></div>
+    <button class="btn-new" onclick="startNewRound()">🔄 새 쓰레기 카드 뽑기 (다음 라운드)</button>
+    <div id="modal"><div id="final-text"></div><div class="ring-shout">"결혼하자!" 💍</div><button class="btn-close" onclick="closeModal()">닫기</button></div>
+<script>
+const initialWords = ["나는", "너를", "우리", "평생", "사랑해", "함께"];
+const wordDatabase = [
+"텅 빈 인간쓰레기", "지울 수 없는 타락의 낙인", "너희 부모님과", "음란마귀처럼", "불장난을", "하수구 냄새나는", "변기 물 같은", "제멋대로인", "양심 없는", "배신감 넘치는", "썩어 문드러진", "기생충 같은", "바퀴벌레만도 못한", "도박 빚이 산더미인", "전과 14범", "호적에서 파인", "지옥 불구덩이 속으로", "악마의 속삭임", "치명적인 독약 같은", "돌이킬 수 없는 강을",
+"축의금만 챙기고", "혼인신고는 안 하고", "네 명의로 대출받아서", "통장 잔고 0원", "백수 건달이지만", "씻지도 않고", "방귀 뀌면서", "코 파면서", "발톱 깎아주면서", "음식물 쓰레기통 같은", "재활용도 안 되는", "유통기한 지난", "곰팡이 핀", "쉰내 나는", "설사병 걸린", "탈모가 진행 중인", "배 나온", "무능력한", "구제불능", "노답 인생",
+"쇠고랑 차고", "감옥에서 출소하면", "수갑을 채워서", "지하실에 가두고", "영혼까지 털어서", "장기 매매", "보험금 노리고", "위자료 두둑이 챙겨서", "이혼 도장 찍을 때까지", "바람피우더라도", "첫사랑을 못 잊어서", "대타로", "심심풀이로", "호기심에", "술김에 저지른", "돌아온 싱글", "사기 결혼", "정략결혼", "노예 계약", "가스라이팅",
+"길바닥에 버려진", "전봇대 옆에 쌓인", "먹다 남은 짬처리", "하수구에서 건진", "폐기물 처리장", "무덤까지 가져갈", "저승사자 앞에서", "염라대왕도 포기한", "사회적 매장", "흑역사 제조기", "인생 최대의 실수", "돌이킬 수 없는 죄악", "구질구질하게", "비굴하게", "뻔뻔하게", "미친 척하고", "눈 딱 감고", "코 막고", "속는 셈 치고", "불쌍하니까",
+"책임져줘", "도망가자", "망해보자", "같이 썩어가자", "나락으로 가자", "속아줄래?", "버려줄게", "갈아타자", "합의 보자", "경찰서 가자", "눈감아줘", "묻어둘게", "이용해 먹을게", "기생할게", "빌붙어 살게", "끝장을 보자", "파국으로 치닫자", "지옥을 맛보자", "후회하게 해줄게", "체념해"
+];
+function startNewRound() {
+ clearSentence();
+ const initialPool=document.getElementById('initial-pool'); initialPool.innerHTML='';
+ initialWords.forEach((word,idx)=>initialPool.appendChild(createCardElement(word,'initial',`init-${idx}`)));
+ const shuffled=[...wordDatabase].sort(()=>Math.random()-0.5); const selectedWords=shuffled.slice(0,6);
+ const wordPool=document.getElementById('word-pool'); wordPool.innerHTML='';
+ selectedWords.forEach((word,idx)=>wordPool.appendChild(createCardElement(word,'word',`word-${idx}`)));
+}
+function createCardElement(text,type,id){const card=document.createElement('div');card.className=`card ${type}`;card.innerText=text;card.id=id;card.onclick=()=>selectCard(card,text,type);return card;}
+function selectCard(originalCard,text,type){const sentenceArea=document.getElementById('sentence-area');const placeholder=sentenceArea.querySelector('.sentence-placeholder');if(placeholder)placeholder.remove();originalCard.classList.add('selected');const selectedCard=document.createElement('div');selectedCard.className=`card ${type}`;selectedCard.innerText=text;selectedCard.onclick=()=>{selectedCard.remove();originalCard.classList.remove('selected');if(sentenceArea.children.length===0)sentenceArea.innerHTML='<div class="sentence-placeholder">이딴 단어들로 어떻게든 프로포즈를 완성하세요!</div>';};sentenceArea.appendChild(selectedCard);}
+function clearSentence(){const sentenceArea=document.getElementById('sentence-area');sentenceArea.innerHTML='<div class="sentence-placeholder">이딴 단어들로 어떻게든 프로포즈를 완성하세요!</div>';document.querySelectorAll('.card.selected').forEach(el=>el.classList.remove('selected'));}
+function showPropose(){const cards=document.querySelectorAll('#sentence-area .card');let fullSentence=Array.from(cards).map(c=>c.innerText).join(' ');if(!fullSentence)fullSentence='(너무 쓰레기 같은 단어들뿐이라 차마 입이 떨어지지 않았다...)';document.getElementById('final-text').innerText=`"${fullSentence}"`;document.getElementById('modal').style.display='flex';}
+function closeModal(){document.getElementById('modal').style.display='none';}
+window.onload=startNewRound;
+</script>
+</body>
+</html>
